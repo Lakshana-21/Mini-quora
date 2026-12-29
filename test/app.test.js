@@ -153,3 +153,52 @@ test("answer owners can edit and delete their answers; other users cannot", asyn
   res = await owner.get("/questions/seed-1");
   assert.doesNotMatch(res.text, /Updated answer text/);
 });
+
+test("invalid registration data is rejected without creating an account", async () => {
+  const agent = request.agent(app);
+  let res = await agent.get("/register");
+  const token = csrfFrom(res.text);
+  res = await agent.post("/register").type("form").send({
+    _csrf: token, username: "x", email: "not-an-email", password: "short"
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.text, /valid email|letters/i);
+});
+
+test("users cannot edit or delete questions they do not own", async () => {
+  const agent = request.agent(app);
+  let res = await agent.get("/register");
+  const token = csrfFrom(res.text);
+  res = await agent.post("/register").type("form").send({
+    _csrf: token, username: "Question Guest", email: "guest@example.com", password: "guest-password-123"
+  });
+  assert.equal(res.status, 302);
+  res = await agent.get("/questions/seed-1/edit");
+  assert.equal(res.status, 403);
+  res = await agent.get("/questions/seed-1");
+  const csrf = csrfFrom(res.text);
+  res = await agent.post("/questions/seed-1/delete").type("form").send({ _csrf: csrf });
+  assert.equal(res.status, 403);
+  res = await agent.get("/questions/seed-1");
+  assert.equal(res.status, 200);
+});
+
+test("invalid question and answer content is rejected", async () => {
+  const agent = request.agent(app);
+  let res = await agent.get("/register");
+  let token = csrfFrom(res.text);
+  res = await agent.post("/register").type("form").send({
+    _csrf: token, username: "Validation User", email: "validation@example.com", password: "validation-password-123"
+  });
+  assert.equal(res.status, 302);
+
+  res = await agent.get("/ask");
+  token = csrfFrom(res.text);
+  res = await agent.post("/questions").type("form").send({ _csrf: token, title: "short", body: "tiny" });
+  assert.equal(res.status, 400);
+
+  res = await agent.get("/questions/seed-1");
+  token = csrfFrom(res.text);
+  res = await agent.post("/questions/seed-1/answers").type("form").send({ _csrf: token, body: "x" });
+  assert.equal(res.status, 400);
+});
