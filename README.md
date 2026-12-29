@@ -9,7 +9,7 @@ A responsive question-and-answer community app built with Node.js, Express, EJS 
 - Login and registration rate limiting
 - Helmet security headers and secure cookie settings in production
 - Create, view, edit and delete your own questions
-- Post answers to community questions
+- Post, edit and delete your own answers
 - Server-side validation, ownership checks and a friendly 404 page
 - Responsive layout
 
@@ -51,7 +51,7 @@ Mini-quora/
 ```
 
 ## Tests
-Run `npm test`. Automated tests cover home page rendering, registration, login, question creation, answering, editing, deletion, logout, CSRF rejection and 404 handling.
+Run `npm test`. Automated tests cover home page rendering, registration, login, question creation, answering, editing, deletion, logout, answer ownership, answer editing/deletion, CSRF rejection and 404 handling.
 
 ## Storage note
 User accounts and questions are stored in a local JSON file for this learning project. Sessions are stored in SQLite. For a larger production service, move account and question records to a managed database, use a shared session store, enable backups and monitor dependency advisories.
