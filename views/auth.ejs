@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title><%= mode === "login" ? "Log in" : "Create account" %> · Mini Quora</title><link rel="stylesheet" href="/style.css"></head><body>
+<%- include("partials/header") %><main class="container narrow"><section class="form-card"><p class="eyebrow">WELCOME TO MINI QUORA</p><h1><%= mode === "login" ? "Welcome back" : "Create your account" %></h1><p class="muted"><%= mode === "login" ? "Log in to join the discussion." : "Join the community and share your questions." %></p>
+<% if (error) { %><div class="alert"><%= error %></div><% } %>
+<form method="POST" action="<%= mode === "login" ? "/login" : "/register" %>" class="stack-form">
+<% if (mode === "register") { %><label>Username<input name="username" minlength="2" maxlength="30" required autocomplete="username"></label><% } %>
+<label>Email<input type="email" name="email" required autocomplete="email"></label><label>Password<input type="password" name="password" minlength="8" required autocomplete="<%= mode === "login" ? "current-password" : "new-password" %>"></label><button class="button full" type="submit"><%= mode === "login" ? "Log in" : "Create account" %></button></form>
+<p class="switch-auth"><%= mode === "login" ? "New here?" : "Already have an account?" %> <a href="<%= mode === "login" ? "/register" : "/login" %>"><%= mode === "login" ? "Create an account" : "Log in" %></a></p></section></main><%- include("partials/footer") %></body></html>
