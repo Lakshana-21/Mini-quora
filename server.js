@@ -181,6 +181,41 @@ app.post("/questions/:id/answers", requireLogin, (req, res) => {
   res.redirect("/questions/" + question.id);
 });
 
+app.get("/questions/:id/answers/:answerId/edit", requireLogin, (req, res) => {
+  const question = findQuestion(readStore(), req.params.id);
+  if (!question) return res.status(404).render("not-found");
+  const answer = question.answers.find((item) => item.id === req.params.answerId);
+  if (!answer) return res.status(404).render("not-found");
+  if (answer.authorId !== req.session.user.id) return res.status(403).send("You can edit only your own answers.");
+  res.render("edit-answer", { question, answer, error: null });
+});
+app.post("/questions/:id/answers/:answerId/edit", requireLogin, (req, res) => {
+  const store = readStore();
+  const question = findQuestion(store, req.params.id);
+  if (!question) return res.status(404).render("not-found");
+  const answer = question.answers.find((item) => item.id === req.params.answerId);
+  if (!answer) return res.status(404).render("not-found");
+  if (answer.authorId !== req.session.user.id) return res.status(403).send("You can edit only your own answers.");
+  const body = String(req.body.body || "").trim();
+  if (body.length < 2 || body.length > 3000) {
+    return res.status(400).render("edit-answer", { question, answer: { ...answer, body }, error: "Answer must be between 2 and 3000 characters." });
+  }
+  answer.body = body;
+  writeStore(store);
+  res.redirect("/questions/" + question.id);
+});
+app.post("/questions/:id/answers/:answerId/delete", requireLogin, (req, res) => {
+  const store = readStore();
+  const question = findQuestion(store, req.params.id);
+  if (!question) return res.status(404).render("not-found");
+  const answer = question.answers.find((item) => item.id === req.params.answerId);
+  if (!answer) return res.status(404).render("not-found");
+  if (answer.authorId !== req.session.user.id) return res.status(403).send("You can delete only your own answers.");
+  question.answers = question.answers.filter((item) => item.id !== answer.id);
+  writeStore(store);
+  res.redirect("/questions/" + question.id);
+});
+
 app.get("/questions/:id/edit", requireLogin, (req, res) => {
   const question = findQuestion(readStore(), req.params.id);
   if (!question) return res.status(404).render("not-found");
