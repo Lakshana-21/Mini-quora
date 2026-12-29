@@ -1,58 +1,57 @@
 # Mini Quora
 
-A simple full-stack question-and-answer community app built with **Node.js, Express.js, EJS and CSS**.
+A responsive question-and-answer community app built with Node.js, Express, EJS and CSS.
 
 ## Features
-- Register and log in with email and password
-- Password hashing with bcrypt
-- Session-based authentication
-- View recent community questions
-- Create, edit and delete your own questions
-- Post answers to questions
-- Responsive layout for mobile and desktop
-- Input validation and ownership checks
+- Account registration and login with bcrypt password hashing
+- Session-based authentication with SQLite-backed session persistence
+- CSRF token validation on every POST form
+- Login and registration rate limiting
+- Helmet security headers and secure cookie settings in production
+- Create, view, edit and delete your own questions
+- Post answers to community questions
+- Server-side validation, ownership checks and a friendly 404 page
+- Responsive layout
 
 ## Requirements
 - Node.js 18 or later
 - npm
 
 ## Run locally
-1. Clone this repository:
-   `git clone https://github.com/Lakshana-21/Mini-quora.git`
-2. Open the project folder:
-   `cd Mini-quora`
-3. Install packages:
-   `npm install`
-4. Start the app:
-   `npm start`
-5. Open `http://localhost:3000` in your browser.
+1. Clone: `git clone https://github.com/Lakshana-21/Mini-quora.git`
+2. Enter folder: `cd Mini-quora`
+3. Install: `npm install`
+4. Start: `npm start`
+5. Visit: `http://localhost:3000`
 
-For development with automatic server restart, run `npm run dev`.
+For automatic restart while developing: `npm run dev`.
+
+## Environment variables
+Copy `.env.example` to `.env` and set a long random `SESSION_SECRET` before deployment. Set `NODE_ENV=production` and configure HTTPS at the hosting platform. Never commit `.env`.
 
 ## Project structure
 ```
 Mini-quora/
-├── data/
-│   └── store.json
-├── public/
-│   └── style.css
+├── data/store.json
+├── public/style.css
 ├── views/
-│   ├── partials/
-│   │   ├── header.ejs
-│   │   └── footer.ejs
-│   ├── ask.ejs
-│   ├── auth.ejs
+│   ├── partials/header.ejs
+│   ├── partials/footer.ejs
 │   ├── index.ejs
-│   ├── not-found.ejs
-│   └── question.ejs
+│   ├── auth.ejs
+│   ├── ask.ejs
+│   ├── question.ejs
+│   └── not-found.ejs
+├── test/app.test.js
+├── .env.example
+├── .github/workflows/ci.yml
 ├── .gitignore
 ├── package.json
-├── README.md
 └── server.js
 ```
 
-## Data storage and deployment note
-This learning project stores records in `data/store.json` and uses Express's in-memory session store by default. These choices are suitable for a local demonstration, not a multi-instance production deployment. Before public production use, configure a strong `SESSION_SECRET`, use a persistent session store, add a database, enable HTTPS, and add CSRF protection and rate limiting.
+## Tests
+Run `npm test`. Automated tests cover home page rendering, registration, login, question creation, answering, editing, deletion, logout, CSRF rejection and 404 handling.
 
-## Learning note
-Review the source code, run the app locally, and test registration, login, asking, editing, deleting and answering before presenting or describing the project.
+## Storage note
+User accounts and questions are stored in a local JSON file for this learning project. Sessions are stored in SQLite. For a larger production service, move account and question records to a managed database, use a shared session store, enable backups and monitor dependency advisories.
