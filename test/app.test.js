@@ -1,0 +1,112 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const request = require("supertest");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "mini-quora-test-"));
+process.env.SESSION_SECRET = "test-only-session-secret-at-least-32-characters";
+process.env.DATA_DIR = tempDir;
+fs.writeFileSync(path.join(tempDir, "store.json"), JSON.stringify({
+  users: [],
+  questions: [{
+    id: "seed-1",
+    title: "What is the best way to start learning web development?",
+    body: "I know HTML and CSS and want to learn more.",
+    authorId: "seed-admin",
+    author: "Admin",
+    createdAt: "2026-12-29T10:00:00.000Z",
+    answers: []
+  }]
+}));
+const app = require(path.join(__dirname, "..", "server.js"));
+
+function csrfFrom(html) {
+  const match = html.match(/name="_csrf" value="([a-f0-9]+)"/);
+  assert.ok(match, "CSRF token should be present in form");
+  return match[1];
+}
+
+test("home page renders seeded question", async () => {
+  const res = await request(app).get("/");
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Recent questions/);
+  assert.match(res.text, /best way to start learning web development/i);
+});
+
+test("registration, question CRUD, answer, logout and login flow", async () => {
+  const agent = request.agent(app);
+  let res = await agent.get("/register");
+  assert.equal(res.status, 200);
+  let token = csrfFrom(res.text);
+  res = await agent.post("/register").type("form").send({
+    _csrf: token, username: "Test User", email: "test@example.com", password: "safe-password-123"
+  });
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, "/");
+
+  res = await agent.get("/ask");
+  assert.equal(res.status, 200);
+  token = csrfFrom(res.text);
+  res = await agent.post("/questions").type("form").send({
+    _csrf: token, title: "How do I learn Express?", body: "I want to build a small full stack application."
+  });
+  assert.equal(res.status, 302);
+  const questionUrl = res.headers.location;
+
+  res = await agent.get(questionUrl);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /How do I learn Express\?/);
+  token = csrfFrom(res.text);
+  res = await agent.post(questionUrl + "/answers").type("form").send({
+    _csrf: token, body: "Start with routes and middleware."
+  });
+  assert.equal(res.status, 302);
+  res = await agent.get(questionUrl);
+  assert.match(res.text, /Start with routes and middleware/);
+
+  res = await agent.get(questionUrl + "/edit");
+  assert.equal(res.status, 200);
+  token = csrfFrom(res.text);
+  res = await agent.post(questionUrl + "/edit").type("form").send({
+    _csrf: token, title: "How do I learn Express well?", body: "I want to build a small full stack application."
+  });
+  assert.equal(res.status, 302);
+  res = await agent.get(questionUrl);
+  assert.match(res.text, /How do I learn Express well\?/);
+
+  token = csrfFrom(res.text);
+  res = await agent.post(questionUrl + "/delete").type("form").send({ _csrf: token });
+  assert.equal(res.status, 302);
+  res = await agent.get(questionUrl);
+  assert.equal(res.status, 404);
+
+  res = await agent.get("/");
+  token = csrfFrom(res.text);
+  res = await agent.post("/logout").type("form").send({ _csrf: token });
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, "/");
+
+  res = await agent.get("/login");
+  token = csrfFrom(res.text);
+  res = await agent.post("/login").type("form").send({
+    _csrf: token, email: "test@example.com", password: "safe-password-123"
+  });
+  assert.equal(res.status, 302);
+  res = await agent.get("/");
+  assert.match(res.text, /Hi, Test User/);
+});
+
+test("POST without CSRF token is rejected", async () => {
+  const res = await request(app).post("/login").type("form").send({
+    email: "missing-token@example.com", password: "password"
+  });
+  assert.equal(res.status, 403);
+});
+
+test("unknown route returns a rendered 404", async () => {
+  const res = await request(app).get("/does-not-exist");
+  assert.equal(res.status, 404);
+  assert.match(res.text, /Page not found/);
+});
