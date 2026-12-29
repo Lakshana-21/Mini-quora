@@ -8,6 +8,9 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
+const envFile = path.join(__dirname, ".env");
+if (fs.existsSync(envFile) && process.loadEnvFile) process.loadEnvFile(envFile);
+
 const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
@@ -82,7 +85,7 @@ app.use((req, res, next) => {
   next();
 });
 
-const authLimiter = rateLimit({
+let registrationQueue = Promise.resolve();\n\nconst authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 8,
   standardHeaders: "draft-7",
@@ -107,13 +110,24 @@ app.post("/register", authLimiter, async (req, res, next) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || password.length > 72) {
       return res.status(400).render("auth", { mode: "register", error: "Enter a valid email and a password with 8–72 characters." });
     }
-    const store = readStore();
-    if (store.users.some((u) => u.email === email || u.username.toLowerCase() === username.toLowerCase())) {
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = { id: makeId(), username, email, passwordHash };
+
+    // Serialize registration writes so simultaneous requests cannot overwrite each other.
+    const registration = registrationQueue.then(() => {
+      const store = readStore();
+      if (store.users.some((u) => u.email === email || u.username.toLowerCase() === username.toLowerCase())) {
+        return false;
+      }
+      store.users.push(user);
+      writeStore(store);
+      return true;
+    });
+    registrationQueue = registration.catch(() => {});
+    const registered = await registration;
+    if (!registered) {
       return res.status(409).render("auth", { mode: "register", error: "That username or email is already registered." });
     }
-    const user = { id: makeId(), username, email, passwordHash: await bcrypt.hash(password, 12) };
-    store.users.push(user);
-    writeStore(store);
     req.session.regenerate((error) => {
       if (error) return next(error);
       req.session.user = { id: user.id, username: user.username };
