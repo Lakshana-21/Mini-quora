@@ -1,0 +1,20 @@
+{
+  "users": [],
+  "questions": [
+    {
+      "id": "welcome-1",
+      "title": "What is the best way to start learning web development?",
+      "body": "I know basic HTML and CSS. What should I learn next to build complete web applications?",
+      "author": "Admin",
+      "createdAt": "2026-12-29T10:00:00.000Z",
+      "answers": [
+        {
+          "id": "answer-1",
+          "body": "Learn JavaScript fundamentals first, then practise DOM manipulation. After that, learn Node.js and Express to understand how the backend works.",
+          "author": "Community",
+          "createdAt": "2026-12-29T10:10:00.000Z"
+        }
+      ]
+    }
+  ]
+}
