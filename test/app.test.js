@@ -110,3 +110,46 @@ test("unknown route returns a rendered 404", async () => {
   assert.equal(res.status, 404);
   assert.match(res.text, /Page not found/);
 });
+
+test("answer owners can edit and delete their answers; other users cannot", async () => {
+  const owner = request.agent(app);
+  let res = await owner.get("/register");
+  let token = csrfFrom(res.text);
+  res = await owner.post("/register").type("form").send({
+    _csrf: token, username: "Answer Owner", email: "owner@example.com", password: "owner-password-123"
+  });
+  assert.equal(res.status, 302);
+  res = await owner.get("/questions/seed-1");
+  token = csrfFrom(res.text);
+  res = await owner.post("/questions/seed-1/answers").type("form").send({ _csrf: token, body: "Original answer text." });
+  assert.equal(res.status, 302);
+  res = await owner.get("/questions/seed-1");
+  const match = res.text.match(/answers\/([a-f0-9]+)\/edit/);
+  assert.ok(match, "owner should see answer edit link");
+  const answerId = match[1];
+
+  const other = request.agent(app);
+  res = await other.get("/register");
+  token = csrfFrom(res.text);
+  await other.post("/register").type("form").send({
+    _csrf: token, username: "Other User", email: "other@example.com", password: "other-password-123"
+  });
+  res = await other.get("/questions/seed-1/answers/" + answerId + "/edit");
+  assert.equal(res.status, 403);
+
+  res = await owner.get("/questions/seed-1/answers/" + answerId + "/edit");
+  assert.equal(res.status, 200);
+  token = csrfFrom(res.text);
+  res = await owner.post("/questions/seed-1/answers/" + answerId + "/edit").type("form").send({
+    _csrf: token, body: "Updated answer text."
+  });
+  assert.equal(res.status, 302);
+  res = await owner.get("/questions/seed-1");
+  assert.match(res.text, /Updated answer text/);
+
+  token = csrfFrom(res.text);
+  res = await owner.post("/questions/seed-1/answers/" + answerId + "/delete").type("form").send({ _csrf: token });
+  assert.equal(res.status, 302);
+  res = await owner.get("/questions/seed-1");
+  assert.doesNotMatch(res.text, /Updated answer text/);
+});
