@@ -85,7 +85,9 @@ app.use((req, res, next) => {
   next();
 });
 
-let registrationQueue = Promise.resolve();\n\nconst authLimiter = rateLimit({
+let registrationQueue = Promise.resolve();
+
+const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 8,
   standardHeaders: "draft-7",
