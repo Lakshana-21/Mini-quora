@@ -5,10 +5,9 @@
     <% if (currentUser) { %>
       <a class="nav-ask" href="/ask">Ask question</a>
       <span class="user-label">Hi, <%= currentUser.username %></span>
-      <form action="/logout" method="POST" class="inline-form"><button class="nav-link" type="submit">Log out</button></form>
+      <form action="/logout" method="POST" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="nav-link" type="submit">Log out</button></form>
     <% } else { %>
-      <a href="/login">Log in</a>
-      <a class="nav-ask" href="/register">Join</a>
+      <a href="/login">Log in</a><a class="nav-ask" href="/register">Join</a>
     <% } %>
   </nav>
 </header>
