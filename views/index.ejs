@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Mini Quora</title><link rel="stylesheet" href="/style.css"></head><body>
+<%- include("partials/header") %>
+<main class="container">
+  <section class="hero"><p class="eyebrow">A COMMUNITY FOR CURIOUS MINDS</p><h1>Questions lead to<br><span>better answers.</span></h1><p>Ask what you want to learn. Share what you know.</p><% if (currentUser) { %><a class="button" href="/ask">Ask a question</a><% } else { %><a class="button" href="/register">Join the community</a><% } %></section>
+  <section class="feed"><div class="section-heading"><div><p class="eyebrow">COMMUNITY DISCUSSIONS</p><h2>Recent questions</h2></div><span class="count"><%= questions.length %> posts</span></div>
+  <% if (!questions.length) { %><div class="empty">No questions yet. Be the first to ask!</div><% } %>
+  <% questions.forEach((q) => { %><article class="question-card"><div class="question-meta"><span class="avatar"><%= q.author.charAt(0).toUpperCase() %></span><span><strong><%= q.author %></strong><small><%= new Date(q.createdAt).toLocaleString() %></small></span></div><h3><a href="/questions/<%= q.id %>"><%= q.title %></a></h3><p><%= q.body.length > 180 ? q.body.slice(0,180) + "…" : q.body %></p><div class="card-bottom"><span><%= q.answers.length %> answers</span><a href="/questions/<%= q.id %>">Read discussion →</a></div></article><% }) %>
+  </section>
+</main><%- include("partials/footer") %></body></html>
